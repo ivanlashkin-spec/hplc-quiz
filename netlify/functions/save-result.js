@@ -5,7 +5,9 @@ exports.handler = async (event) => {
     return { statusCode: 405, body: JSON.stringify({ error: "Method not allowed" }) };
 
   let payload;
-  try { payload = JSON.parse(event.body || "{}"); }
+  try { 
+  payload = typeof event.body === "string" ? JSON.parse(event.body || "{}") : (event.body || {}); 
+}
   catch { return { statusCode: 400, body: JSON.stringify({ error: "Invalid JSON" }) }; }
 
   const { user, result, total, date } = payload;
