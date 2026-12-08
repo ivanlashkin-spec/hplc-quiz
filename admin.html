@@ -58,12 +58,15 @@
     </section>
   </div>
 
+  <!-- ПОДКЛЮЧАЕМ ДАННЫЕ -->
   <script src="js/quiz-data.js"></script>
-    <script src="js/quiz-data.js"></script>
+  
+  <!-- ВСТРОЕННЫЙ СКРИПТ АДМИНКИ -->
   <script>
     (function () {
-      // 1. ЗАЩИТА
       const ADMIN_PASSWORD = "admin123";
+      
+      // Если пароль не введен, показываем форму
       if (sessionStorage.getItem("adminAuth") !== "1") {
         document.body.innerHTML = `
           <div style="max-width:400px; margin:100px auto; padding:20px; background:#fff; border-radius:10px; box-shadow:0 4px 15px rgba(0,0,0,0.1); font-family:sans-serif; text-align:center;">
@@ -85,7 +88,7 @@
         return;
       }
 
-      // 2. ВКЛАДКИ
+      // --- ВКЛАДКИ ---
       document.querySelectorAll(".tab").forEach(tab => {
         tab.addEventListener("click", () => {
           document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
@@ -102,7 +105,7 @@
         return String(str).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
       }
 
-      // 3. РЕЗУЛЬТАТЫ
+      // --- РЕЗУЛЬТАТЫ ---
       const resultsBody = document.getElementById("resultsBody");
       const resultsTableWrap = document.getElementById("resultsTableWrap");
       const resultsEmpty = document.getElementById("resultsEmpty");
@@ -182,7 +185,7 @@
         window.location.href = "index.html";
       });
 
-      // 4. ВОПРОСЫ
+      // --- ВОПРОСЫ ---
       const questionsWrap = document.getElementById("questionsEditorWrap");
       const questionsEmpty = document.getElementById("questionsEmpty");
       const questionsStatus = document.getElementById("questionsStatus");
