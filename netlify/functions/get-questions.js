@@ -1,9 +1,9 @@
 const { getStore, connectLambda } = require("@netlify/blobs");
 
 exports.handler = async (event) => {
-  connectLambda(event); // <--- ВОТ ОНА
+  connectLambda(event);
   try {
-    const store = getStore({ name: "quiz-questions", consistency: "strong" });
+    const store = getStore({ name: "quiz-questions", consistency: "eventual" });
     const data = await store.get("current", { type: "json" });
     return { statusCode: 200, body: JSON.stringify({ questions: data ? data.questions : [] }) };
   } catch (err) {

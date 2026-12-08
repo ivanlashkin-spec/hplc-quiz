@@ -1,12 +1,12 @@
 const { getStore, connectLambda } = require("@netlify/blobs");
 
 exports.handler = async (event) => {
-  connectLambda(event); // <--- ВОТ ОНА
+  connectLambda(event);
   if (event.httpMethod !== "POST") return { statusCode: 405 };
   
   try {
     const payload = typeof event.body === "string" ? JSON.parse(event.body || "{}") : (event.body || {});
-    const store = getStore({ name: "quiz-questions", consistency: "strong" });
+    const store = getStore({ name: "quiz-questions", consistency: "eventual" });
     await store.setJSON("current", { questions: payload.questions, updatedAt: new Date().toISOString() });
     return { statusCode: 200, body: JSON.stringify({ ok: true }) };
   } catch (err) {

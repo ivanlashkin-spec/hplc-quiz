@@ -1,9 +1,9 @@
 const { getStore, connectLambda } = require("@netlify/blobs");
 
 exports.handler = async (event) => {
-  connectLambda(event); // <--- ВОТ ОНА
+  connectLambda(event);
   try {
-    const store = getStore({ name: "results", consistency: "strong" });
+    const store = getStore({ name: "results", consistency: "eventual" });
     const { blobs } = await store.list();
     const items = [];
     for (const blob of blobs) {
