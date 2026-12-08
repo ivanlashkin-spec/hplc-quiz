@@ -8,74 +8,135 @@
 </head>
 <body>
   <div class="container-narrow">
-    <!-- Старт -->
     <div id="startScreen" class="card">
-      <h1 class="card-title">Тест по ВЭЖХ</h1>
-      <p class="card-sub">Введите имя, выберите режим проверки и начните.</p>
-
+      <h1>Тест по ВЭЖХ</h1>
+      <p class="subtitle">Введите имя и начните прохождение.</p>
       <form id="startForm">
         <div class="form-group">
           <label for="username">Имя пользователя</label>
           <input type="text" id="username" placeholder="Например: ivan" required>
         </div>
-
-        <label>Режим проверки ответов</label>
-        <div class="mode-selector" id="modeSelector">
-          <div class="mode-card active" data-mode="deferred">
-            <div class="title">📋 В конце теста</div>
-            <div class="desc">Ответы проверяются после завершения</div>
-          </div>
-          <div class="mode-card" data-mode="instant">
-            <div class="title">⚡ Сразу после ответа</div>
-            <div class="desc">Мгновенная подсветка правильного ответа</div>
-          </div>
-          <div class="mode-card" data-mode="auto" style="grid-column: 1 / -1;">
-            <div class="title">⚙️ Как в вопросе</div>
-            <div class="desc">У каждого вопроса — своя настройка (задаётся в админке)</div>
-          </div>
-        </div>
-
         <button type="submit" class="btn-primary btn-block">Начать тест →</button>
       </form>
       <div class="status" id="startStatus"></div>
     </div>
 
-    <!-- Тест -->
     <div id="quizScreen" class="card hidden">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-        <div>
-          <h1 class="card-title" style="margin:0;">Вопросы</h1>
-          <p class="card-sub" id="quizProgress" style="margin:4px 0 0;">Отвечено 0 из 0</p>
-        </div>
-        <span class="question-badge" id="modeBadge">в конце</span>
-      </div>
-      <div class="progress-bar"><div id="progressFill" style="width:0%"></div></div>
-
+      <h1>Вопросы</h1>
+      <p class="subtitle" id="quizProgress">Отвечено 0 из 0</p>
       <div id="questionsWrap"></div>
-      <button class="btn-primary btn-block" id="finishBtn" style="margin-top:18px;">Завершить тест</button>
+      <button class="btn-primary btn-block" id="finishBtn" style="margin-top:16px;">Завершить тест</button>
       <div class="status" id="quizStatus"></div>
     </div>
 
-    <!-- Результат -->
     <div id="resultScreen" class="card hidden">
-      <div class="result-hero">
-        <h1 class="card-title" style="margin-bottom:12px;">Результат</h1>
-        <div class="result-score" id="resultScore">— / —</div>
-        <div class="result-label" id="resultText"></div>
-      </div>
-
-      <div id="resultDetails" style="margin-top:20px;"></div>
-
+      <h1>Результат</h1>
+      <div id="resultScore" style="font-size: 3rem; font-weight: 800; color: #4f46e5; text-align: center; margin: 20px 0;">— / —</div>
+      <p class="subtitle" id="resultText" style="text-align: center;"></p>
       <button class="btn-secondary btn-block" id="restartBtn" style="margin-top:18px;">Пройти ещё раз</button>
-      <div class="status" id="resultStatus"></div>
     </div>
 
-    <p class="footer-link">
-      <a href="admin.html">Перейти в админ-панель →</a>
+    <p style="text-align:center; margin-top:18px;">
+      <a href="admin.html" style="color: #4f46e5; text-decoration: none; font-weight: 600;">Перейти в админ-панель →</a>
     </p>
   </div>
 
   <script src="js/quiz-data.js"></script>
-  <script src="js/main.js"></script>
+  <script>
+    let questions = [];
+    let userName = "";
+    let answers = {};
+
+    const startScreen = document.getElementById("startScreen");
+    const quizScreen = document.getElementById("quizScreen");
+    const resultScreen = document.getElementById("resultScreen");
+    const questionsWrap = document.getElementById("questionsWrap");
+    const quizProgress = document.getElementById("quizProgress");
+
+    function setStatus(el, msg, type = "") { el.textContent = msg; el.className = "status " + type; }
+
+    document.getElementById("startForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      userName = document.getElementById("username").value.trim();
+      if (!userName) return;
+      
+      setStatus(document.getElementById("startStatus"), "Загрузка...");
+      try {
+        const res = await fetch("/.netlify/functions/get-questions");
+        const data = await res.json();
+        questions = (data.questions && data.questions.length) ? data.questions : window.DEFAULT_QUESTIONS;
+      } catch (err) {
+        questions = window.DEFAULT_QUESTIONS;
+      }
+
+      startScreen.classList.add("hidden");
+      quizScreen.classList.remove("hidden");
+      renderQuestions();
+    });
+
+    function renderQuestions() {
+      questionsWrap.innerHTML = "";
+      answers = {};
+      questions.forEach((q, qi) => {
+        const isMulti = q.type === "multiple";
+        const block = document.createElement("div");
+        block.className = "question";
+        block.innerHTML = `<div class="question-title">${qi + 1}. ${q.text}</div>`;
+        
+        q.options.forEach((opt, oi) => {
+          const label = document.createElement("label");
+          label.className = "option";
+          const input = document.createElement("input");
+          input.type = isMulti ? "checkbox" : "radio";
+          input.name = "q_" + q.id;
+          input.addEventListener("change", () => {
+            if (isMulti) {
+              const set = new Set(answers[q.id] || []);
+              if (input.checked) set.add(oi); else set.delete(oi);
+              answers[q.id] = [...set].sort();
+            } else {
+              answers[q.id] = [oi];
+            }
+            label.classList.toggle("selected", input.checked);
+          });
+          label.appendChild(input);
+          label.appendChild(document.createTextNode(opt));
+          block.appendChild(label);
+        });
+        questionsWrap.appendChild(block);
+      });
+    }
+
+    document.getElementById("finishBtn").addEventListener("click", async () => {
+      if (Object.keys(answers).length < questions.length) {
+        alert("Ответьте на все вопросы!");
+        return;
+      }
+      
+      let score = 0;
+      questions.forEach(q => {
+        const sel = answers[q.id] || [];
+        const corr = q.correct;
+        if (sel.length === corr.length && sel.every(v => corr.includes(v))) score++;
+      });
+
+      await fetch("/.netlify/functions/save-result", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user: userName, result: score, total: questions.length, date: new Date().toISOString() })
+      });
+
+      quizScreen.classList.add("hidden");
+      resultScreen.classList.remove("hidden");
+      document.getElementById("resultScore").textContent = `${score} / ${questions.length}`;
+      document.getElementById("resultText").textContent = `${userName}, вы набрали ${Math.round(score/questions.length*100)}%.`;
+    });
+
+    document.getElementById("restartBtn").addEventListener("click", () => {
+      resultScreen.classList.add("hidden");
+      startScreen.classList.remove("hidden");
+      document.getElementById("username").value = "";
+    });
+  </script>
 </body>
 </html>

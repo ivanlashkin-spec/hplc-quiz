@@ -2,10 +2,9 @@
   "name": "hplc-quiz",
   "version": "2.0.0",
   "private": true,
-  "description": "Тест по ВЭЖХ с админ-панелью и режимами ответов",
+  "description": "Тест по ВЭЖХ с админ-панелью",
   "scripts": {
-    "dev": "netlify dev",
-    "build": "echo 'No build step required'"
+    "dev": "netlify dev"
   },
   "dependencies": {
     "@netlify/blobs": "^7.0.0"
@@ -13,5 +12,7 @@
   "devDependencies": {
     "netlify-cli": "^17.0.0"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }
