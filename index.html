@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Тест по ВЭЖХ</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container-narrow">
+    <!-- Старт -->
+    <div id="startScreen" class="card">
+      <h1 class="card-title">Тест по ВЭЖХ</h1>
+      <p class="card-sub">Введите имя, выберите режим проверки и начните.</p>
+
+      <form id="startForm">
+        <div class="form-group">
+          <label for="username">Имя пользователя</label>
+          <input type="text" id="username" placeholder="Например: ivan" required>
+        </div>
+
+        <label>Режим проверки ответов</label>
+        <div class="mode-selector" id="modeSelector">
+          <div class="mode-card active" data-mode="deferred">
+            <div class="title">📋 В конце теста</div>
+            <div class="desc">Ответы проверяются после завершения</div>
+          </div>
+          <div class="mode-card" data-mode="instant">
+            <div class="title">⚡ Сразу после ответа</div>
+            <div class="desc">Мгновенная подсветка правильного ответа</div>
+          </div>
+          <div class="mode-card" data-mode="auto" style="grid-column: 1 / -1;">
+            <div class="title">⚙️ Как в вопросе</div>
+            <div class="desc">У каждого вопроса — своя настройка (задаётся в админке)</div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary btn-block">Начать тест →</button>
+      </form>
+      <div class="status" id="startStatus"></div>
+    </div>
+
+    <!-- Тест -->
+    <div id="quizScreen" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div>
+          <h1 class="card-title" style="margin:0;">Вопросы</h1>
+          <p class="card-sub" id="quizProgress" style="margin:4px 0 0;">Отвечено 0 из 0</p>
+        </div>
+        <span class="question-badge" id="modeBadge">в конце</span>
+      </div>
+      <div class="progress-bar"><div id="progressFill" style="width:0%"></div></div>
+
+      <div id="questionsWrap"></div>
+      <button class="btn-primary btn-block" id="finishBtn" style="margin-top:18px;">Завершить тест</button>
+      <div class="status" id="quizStatus"></div>
+    </div>
+
+    <!-- Результат -->
+    <div id="resultScreen" class="card hidden">
+      <div class="result-hero">
+        <h1 class="card-title" style="margin-bottom:12px;">Результат</h1>
+        <div class="result-score" id="resultScore">— / —</div>
+        <div class="result-label" id="resultText"></div>
+      </div>
+
+      <div id="resultDetails" style="margin-top:20px;"></div>
+
+      <button class="btn-secondary btn-block" id="restartBtn" style="margin-top:18px;">Пройти ещё раз</button>
+      <div class="status" id="resultStatus"></div>
+    </div>
+
+    <p class="footer-link">
+      <a href="admin.html">Перейти в админ-панель →</a>
+    </p>
+  </div>
+
+  <script src="js/quiz-data.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

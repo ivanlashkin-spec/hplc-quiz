@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Админ-панель — ВЭЖХ</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Админ-панель</h1>
+    <p class="subtitle">Результаты теста и управление вопросами</p>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="results">Результаты</button>
+      <button class="tab" data-tab="questions">Вопросы</button>
+    </div>
+
+    <section id="tab-results">
+      <div class="toolbar">
+        <button class="btn-primary" id="refreshResults">Обновить данные</button>
+        <button class="btn-secondary" id="exportBtn">Экспорт CSV</button>
+        <button class="btn-danger" id="logoutBtn">Выйти</button>
+      </div>
+
+      <div class="status" id="resultsStatus"></div>
+
+      <div class="cards">
+        <div class="stat-card"><div class="label">Всего записей</div><div class="value" id="totalCount">—</div></div>
+        <div class="stat-card"><div class="label">Уникальных пользователей</div><div class="value" id="uniqueUsers">—</div></div>
+        <div class="stat-card"><div class="label">Средний балл</div><div class="value" id="avgScore">—</div></div>
+      </div>
+
+      <div id="resultsTableWrap" class="table-wrap hidden">
+        <table>
+          <thead><tr><th>#</th><th>Пользователь</th><th>Балл</th><th>Дата</th></tr></thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+      <div id="resultsEmpty" class="empty hidden">Пока нет сохранённых результатов.</div>
+    </section>
+
+    <section id="tab-questions" class="hidden">
+      <div class="toolbar">
+        <button class="btn-primary" id="addQuestionBtn">+ Добавить вопрос</button>
+        <button class="btn-secondary" id="reloadQuestionsBtn">Обновить</button>
+        <button class="btn-secondary" id="resetQuestionsBtn">Сбросить к дефолтным</button>
+        <button class="btn-danger" id="logoutBtn2">Выйти</button>
+      </div>
+
+      <div class="status" id="questionsStatus"></div>
+      <div id="questionsEditorWrap"></div>
+      <div id="questionsEmpty" class="empty hidden">Вопросов пока нет. Нажмите «Добавить вопрос».</div>
+
+      <div class="toolbar" style="margin-top:16px;">
+        <button class="btn-primary" id="saveQuestionsBtn">💾 Сохранить все изменения</button>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/quiz-data.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
