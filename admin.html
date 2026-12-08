@@ -2,24 +2,32 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Админ-панель — ВЭЖХ</title>
   <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 </head>
 <body>
   <!-- Экран входа -->
   <div id="loginScreen" class="container-narrow card" style="text-align: center;">
-    <h1>Вход в админку</h1>
-    <div class="form-group" style="margin-top: 20px;">
-      <input type="password" id="pwdInput" placeholder="Пароль">
+    <h1 style="margin-bottom: 24px;">Вход в админку</h1>
+    <div class="form-group">
+      <input type="password" id="pwdInput" placeholder="Введите пароль">
     </div>
     <button id="loginBtn" class="btn-primary btn-block">Войти</button>
-    <p id="errMsg" class="status error hidden" style="display:none;">Неверный пароль</p>
+    <p id="errMsg" class="status error" style="display:none;">Неверный пароль</p>
   </div>
 
-  <!-- Экран админки (скрыт по умолчанию) -->
+  <!-- Экран админки -->
   <div id="adminScreen" class="container hidden">
-    <h1>Админ-панель</h1>
-    <p class="subtitle">Результаты теста и управление вопросами</p>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 24px;">
+      <div>
+        <h1>Админ-панель</h1>
+        <p class="subtitle">Управление тестом</p>
+      </div>
+      <button id="logoutBtn" class="btn-danger">Выйти</button>
+    </div>
+
     <div class="tabs">
       <button class="tab active" id="tabResultsBtn">Результаты</button>
       <button class="tab" id="tabQuestionsBtn">Вопросы</button>
@@ -27,12 +35,10 @@
 
     <!-- Вкладка: Результаты -->
     <div id="tabResults">
-      <div class="toolbar" style="margin-bottom: 20px;">
+      <div style="margin-bottom: 20px;">
         <button class="btn-primary" id="refreshResults">Обновить данные</button>
-        <button class="btn-danger" id="logoutBtn">Выйти</button>
       </div>
-      <div class="status" id="resultsStatus"></div>
-      <div class="table-wrap" style="margin-top: 20px;">
+      <div class="table-wrap">
         <table>
           <thead><tr><th>#</th><th>Пользователь</th><th>Балл</th><th>Дата</th></tr></thead>
           <tbody id="resultsBody"></tbody>
@@ -42,20 +48,20 @@
 
     <!-- Вкладка: Вопросы -->
     <div id="tabQuestions" class="hidden">
-      <div class="toolbar" style="margin-bottom: 20px;">
-        <button class="btn-primary" id="resetQuestionsBtn">Сбросить к дефолтным</button>
-        <button class="btn-danger" id="logoutBtn2">Выйти</button>
+      <div style="margin-bottom: 20px; display:flex; gap:12px; flex-wrap:wrap;">
+        <button class="btn-primary" id="addQuestionBtn">+ Добавить вопрос</button>
+        <button class="btn-secondary" id="saveQuestionsBtn">Сохранить всё в базу</button>
       </div>
-      <div class="status" id="questionsStatus"></div>
-      <div id="questionsList" style="margin-top: 20px;"></div>
+      <div id="questionsList"></div>
     </div>
   </div>
 
   <script src="js/quiz-data.js"></script>
   <script>
     const ADMIN_PASSWORD = "admin123";
-    
-    // Проверка пароля
+    let editorQuestions = [];
+
+    // Вход
     document.getElementById("loginBtn").addEventListener("click", () => {
       const pwd = document.getElementById("pwdInput").value;
       if (pwd === ADMIN_PASSWORD) {
@@ -70,11 +76,12 @@
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("adminScreen").classList.remove("hidden");
       loadResults();
+      loadQuestions(); // Загружаем вопросы для редактирования
     }
 
     if (sessionStorage.getItem("adminAuth") === "1") showAdmin();
 
-    // Вкладки
+    // Переключение вкладок
     document.getElementById("tabResultsBtn").addEventListener("click", () => {
       document.getElementById("tabResultsBtn").classList.add("active");
       document.getElementById("tabQuestionsBtn").classList.remove("active");
@@ -88,59 +95,164 @@
       document.getElementById("tabResults").classList.add("hidden");
     });
 
-    // Загрузка результатов
+    // --- РЕЗУЛЬТАТЫ ---
     async function loadResults() {
-      const status = document.getElementById("resultsStatus");
-      status.textContent = "Загрузка...";
-      status.className = "status";
       try {
         const res = await fetch("/.netlify/functions/get-results");
         const data = await res.json();
         const items = data.results || [];
-        const tbody = document.getElementById("resultsBody");
-        tbody.innerHTML = items.map((item, i) => `
+        document.getElementById("resultsBody").innerHTML = items.map((item, i) => `
           <tr>
             <td>${i + 1}</td>
             <td>${item.user}</td>
-            <td>${item.result} / ${item.total}</td>
+            <td><strong>${item.result}</strong> / ${item.total}</td>
             <td>${new Date(item.date).toLocaleString()}</td>
           </tr>
         `).join("");
-        status.textContent = `Загружено: ${items.length}`;
-        status.className = "status ok";
-      } catch (e) {
-        status.textContent = "Ошибка загрузки: " + e.message;
-        status.className = "status error";
-      }
+      } catch (e) { console.error(e); }
     }
     document.getElementById("refreshResults").addEventListener("click", loadResults);
 
-    // Сброс вопросов
-    document.getElementById("resetQuestionsBtn").addEventListener("click", async () => {
-      const status = document.getElementById("questionsStatus");
-      status.textContent = "Сохранение...";
-      status.className = "status";
+    // --- ВОПРОСЫ (CRUD) ---
+    async function loadQuestions() {
       try {
-        await fetch("/.netlify/functions/save-questions", {
+        const res = await fetch("/.netlify/functions/get-questions");
+        const data = await res.json();
+        editorQuestions = (data.questions && data.questions.length) ? data.questions : [...window.DEFAULT_QUESTIONS];
+        renderEditor();
+      } catch {
+        editorQuestions = [...window.DEFAULT_QUESTIONS];
+        renderEditor();
+      }
+    }
+
+    function renderEditor() {
+      const container = document.getElementById("questionsList");
+      container.innerHTML = "";
+      editorQuestions.forEach((q, qi) => {
+        const isMulti = q.type === "multiple";
+        const card = document.createElement("div");
+        card.className = "card";
+        card.style.marginBottom = "16px";
+        card.style.padding = "20px";
+
+        // Шапка вопроса
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
+            <span style="font-weight:800; color:var(--primary);">Вопрос ${qi + 1}</span>
+            <button class="btn-danger btn-sm del-btn">Удалить</button>
+          </div>
+          <div class="form-group">
+            <input type="text" class="q-text" value="${q.text || ''}" placeholder="Текст вопроса">
+          </div>
+          <div style="margin-bottom:10px; display:flex; gap:10px;">
+            <label class="btn-secondary btn-sm" style="cursor:pointer;">
+              <input type="checkbox" class="q-type" ${isMulti ? 'checked' : ''}> Несколько ответов
+            </label>
+            <label class="btn-secondary btn-sm" style="cursor:pointer;">
+              <input type="checkbox" class="q-mode" ${q.checkMode === 'instant' ? 'checked' : ''}> Проверять сразу
+            </label>
+          </div>
+          <div class="options-wrap"></div>
+          <button class="btn-secondary btn-sm add-opt-btn" style="margin-top:8px;">+ Вариант</button>
+        `;
+
+        // Обработчики
+        card.querySelector(".del-btn").onclick = () => {
+          if(confirm("Удалить вопрос?")) {
+            editorQuestions.splice(qi, 1);
+            renderEditor();
+          }
+        };
+        card.querySelector(".q-text").oninput = (e) => q.text = e.target.value;
+        card.querySelector(".q-type").onchange = (e) => {
+          q.type = e.target.checked ? "multiple" : "single";
+          if (q.type === "single" && q.correct.length > 1) q.correct = [q.correct[0] ?? 0];
+          renderEditor();
+        };
+        card.querySelector(".q-mode").onchange = (e) => q.checkMode = e.target.checked ? "instant" : "deferred";
+        
+        card.querySelector(".add-opt-btn").onclick = () => {
+          q.options.push("");
+          renderEditor();
+        };
+
+        // Рендер вариантов ответа
+        const optsWrap = card.querySelector(".options-wrap");
+        q.options.forEach((opt, oi) => {
+          const row = document.createElement("div");
+          row.className = "opt-row";
+          row.style.display = "flex";
+          row.style.alignItems = "center";
+          row.style.gap = "10px";
+          row.style.marginBottom = "8px";
+          
+          row.innerHTML = `
+            <input type="${isMulti ? 'checkbox' : 'radio'}" class="q-correct" ${q.correct.includes(oi) ? 'checked' : ''} name="correct_${q.id}">
+            <input type="text" class="q-opt-text" value="${opt}" style="flex:1; padding:8px 12px; border:1px solid var(--border); border-radius:8px;">
+            <button class="btn-danger btn-sm rm-opt">✕</button>
+          `;
+          
+          row.querySelector(".q-correct").onchange = (e) => {
+            if (isMulti) {
+              const set = new Set(q.correct);
+              if (e.target.checked) set.add(oi); else set.delete(oi);
+              q.correct = [...set].sort((a,b)=>a-b);
+            } else {
+              q.correct = [oi];
+            }
+          };
+          row.querySelector(".q-opt-text").oninput = (e) => q.options[oi] = e.target.value;
+          row.querySelector(".rm-opt").onclick = () => {
+            if (q.options.length <= 2) { alert("Минимум 2 варианта"); return; }
+            q.options.splice(oi, 1);
+            q.correct = q.correct.filter(c => c !== oi).map(c => c > oi ? c - 1 : c);
+            if (!q.correct.length) q.correct = [0];
+            renderEditor();
+          };
+          
+          optsWrap.appendChild(row);
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    document.getElementById("addQuestionBtn").addEventListener("click", () => {
+      editorQuestions.push({
+        id: "q_" + Date.now(),
+        text: "",
+        options: ["", ""],
+        correct: [0],
+        type: "single",
+        checkMode: "deferred"
+      });
+      renderEditor();
+    });
+
+    document.getElementById("saveQuestionsBtn").addEventListener("click", async () => {
+      // Валидация
+      for (let i=0; i<editorQuestions.length; i++) {
+        const q = editorQuestions[i];
+        if (!q.text.trim()) { alert(`Вопрос ${i+1}: пустой текст`); return; }
+        if (q.options.filter(o => o.trim()).length < 2) { alert(`Вопрос ${i+1}: нужно 2 варианта`); return; }
+        if (!q.correct.length) { alert(`Вопрос ${i+1}: отметьте правильный ответ`); return; }
+      }
+
+      try {
+        const res = await fetch("/.netlify/functions/save-questions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ questions: window.DEFAULT_QUESTIONS })
+          body: JSON.stringify({ questions: editorQuestions })
         });
-        status.textContent = "Вопросы сохранены ✔";
-        status.className = "status ok";
-        document.getElementById("questionsList").innerHTML = "<p>Вопросы успешно обновлены в базе.</p>";
+        if (!res.ok) throw new Error("Ошибка сохранения");
+        alert("Все вопросы успешно сохранены в базу!");
       } catch (e) {
-        status.textContent = "Ошибка: " + e.message;
-        status.className = "status error";
+        alert("Ошибка: " + e.message);
       }
     });
 
-    // Выход
     document.getElementById("logoutBtn").addEventListener("click", () => {
-      sessionStorage.removeItem("adminAuth");
-      window.location.reload();
-    });
-    document.getElementById("logoutBtn2").addEventListener("click", () => {
       sessionStorage.removeItem("adminAuth");
       window.location.reload();
     });

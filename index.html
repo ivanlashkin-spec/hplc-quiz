@@ -5,40 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Тест по ВЭЖХ</title>
   <link rel="stylesheet" href="css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 </head>
 <body>
   <div class="container-narrow">
+    <!-- Старт -->
     <div id="startScreen" class="card">
       <h1>Тест по ВЭЖХ</h1>
-      <p class="subtitle">Введите имя и начните прохождение.</p>
+      <p class="subtitle">Введите имя, чтобы начать</p>
       <form id="startForm">
         <div class="form-group">
-          <label for="username">Имя пользователя</label>
-          <input type="text" id="username" placeholder="Например: ivan" required>
+          <label for="username">Ваше имя</label>
+          <input type="text" id="username" placeholder="Иван" required>
         </div>
-        <button type="submit" class="btn-primary btn-block">Начать тест →</button>
+        <button type="submit" class="btn-primary btn-block">Начать тест</button>
       </form>
-      <div class="status" id="startStatus"></div>
     </div>
 
+    <!-- Вопросы -->
     <div id="quizScreen" class="card hidden">
       <h1>Вопросы</h1>
       <p class="subtitle" id="quizProgress">Отвечено 0 из 0</p>
       <div id="questionsWrap"></div>
-      <button class="btn-primary btn-block" id="finishBtn" style="margin-top:16px;">Завершить тест</button>
-      <div class="status" id="quizStatus"></div>
+      <button class="btn-primary btn-block" id="finishBtn" style="margin-top:20px;">Завершить тест</button>
     </div>
 
+    <!-- Результат -->
     <div id="resultScreen" class="card hidden">
-      <h1>Результат</h1>
-      <div id="resultScore" style="font-size: 3rem; font-weight: 800; color: #4f46e5; text-align: center; margin: 20px 0;">— / —</div>
-      <p class="subtitle" id="resultText" style="text-align: center;"></p>
-      <button class="btn-secondary btn-block" id="restartBtn" style="margin-top:18px;">Пройти ещё раз</button>
+      <div class="result-hero">
+        <h1 style="margin-bottom:20px;">Результат</h1>
+        <div class="result-score" id="resultScore">0</div>
+        <div class="result-label" id="resultLabel">из 0 вопросов</div>
+      </div>
+      <button class="btn-secondary btn-block" id="restartBtn">Пройти ещё раз</button>
     </div>
-
-    <p style="text-align:center; margin-top:18px;">
-      <a href="admin.html" style="color: #4f46e5; text-decoration: none; font-weight: 600;">Перейти в админ-панель →</a>
-    </p>
+    
+    <div style="text-align:center; margin-top:24px;">
+      <a href="admin.html" style="color:var(--primary); font-weight:600; text-decoration:none;">Войти в админ-панель</a>
+    </div>
   </div>
 
   <script src="js/quiz-data.js"></script>
@@ -46,28 +50,21 @@
     let questions = [];
     let userName = "";
     let answers = {};
-
     const startScreen = document.getElementById("startScreen");
     const quizScreen = document.getElementById("quizScreen");
     const resultScreen = document.getElementById("resultScreen");
     const questionsWrap = document.getElementById("questionsWrap");
-    const quizProgress = document.getElementById("quizProgress");
-
-    function setStatus(el, msg, type = "") { el.textContent = msg; el.className = "status " + type; }
 
     document.getElementById("startForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       userName = document.getElementById("username").value.trim();
       if (!userName) return;
       
-      setStatus(document.getElementById("startStatus"), "Загрузка...");
       try {
         const res = await fetch("/.netlify/functions/get-questions");
         const data = await res.json();
         questions = (data.questions && data.questions.length) ? data.questions : window.DEFAULT_QUESTIONS;
-      } catch (err) {
-        questions = window.DEFAULT_QUESTIONS;
-      }
+      } catch { questions = window.DEFAULT_QUESTIONS; }
 
       startScreen.classList.add("hidden");
       quizScreen.classList.remove("hidden");
@@ -105,6 +102,7 @@
         });
         questionsWrap.appendChild(block);
       });
+      document.getElementById("quizProgress").textContent = `Отвечено 0 из ${questions.length}`;
     }
 
     document.getElementById("finishBtn").addEventListener("click", async () => {
@@ -128,8 +126,8 @@
 
       quizScreen.classList.add("hidden");
       resultScreen.classList.remove("hidden");
-      document.getElementById("resultScore").textContent = `${score} / ${questions.length}`;
-      document.getElementById("resultText").textContent = `${userName}, вы набрали ${Math.round(score/questions.length*100)}%.`;
+      document.getElementById("resultScore").textContent = score;
+      document.getElementById("resultLabel").textContent = `из ${questions.length} вопросов (${Math.round(score/questions.length*100)}%)`;
     });
 
     document.getElementById("restartBtn").addEventListener("click", () => {
